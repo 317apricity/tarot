@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARCANA STUDIO · 자동 타로 점술</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Noto+Sans+KR:wght@300;400;500;600;700&family=Noto+Serif+KR:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="cosmic-bg" aria-hidden="true">
+    <div class="nebula nebula-1"></div>
+    <div class="nebula nebula-2"></div>
+    <div class="stars-layer"></div>
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-sigil" aria-hidden="true">✦</span>
+        <div>
+          <p class="brand-sub">ARCANA STUDIO</p>
+          <h1 class="brand-title">자동 타로 점술</h1>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div id="engineModeIndicator" class="engine-pill" title="현재 해석 엔진 설정 상태">
+          <span class="pill-dot"></span>
+          <span id="engineModeLabel">로컬 룰 엔진 대기</span>
+        </div>
+        <button id="openSettingsBtn" type="button" class="btn btn-ghost">
+          <span aria-hidden="true">⚙</span> AI API 설정
+        </button>
+        <button id="headerResetBtn" type="button" class="btn btn-outline" hidden>
+          <span aria-hidden="true">↻</span> 다시 뽑기
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-container">
+    <!-- 1. 질문 및 스프레드 설정 -->
+    <section id="setupSection" class="panel setup-panel" aria-labelledby="setupHeading">
+      <div class="panel-head">
+        <div>
+          <span class="step-badge">STEP 01 · 질문과 배열 선택</span>
+          <h2 id="setupHeading" class="panel-title">오늘 당신의 마음이 묻고 싶은 이야기는 무엇인가요?</h2>
+        </div>
+        <p class="panel-desc">운세 분야와 세부 주제를 고른 뒤, 78장의 덱에서 직접 카드를 뽑아보세요.</p>
+      </div>
+
+      <div class="setup-block">
+        <label class="field-label">운세 분야 선택</label>
+        <div id="categoryGrid" class="category-grid" role="tablist" aria-label="운세 분야"></div>
+      </div>
+
+      <div class="setup-grid-two">
+        <div class="setup-block">
+          <label class="field-label">세부 주제</label>
+          <div id="subtopicChips" class="chip-group" role="radiogroup" aria-label="세부 주제"></div>
+          <p id="subtopicHint" class="subtopic-hint"></p>
+        </div>
+
+        <div class="setup-block">
+          <label class="field-label">스프레드 (배열법)</label>
+          <div id="spreadToggle" class="spread-toggle" role="radiogroup" aria-label="스프레드 선택">
+            <button type="button" class="spread-option active" data-mode="default">
+              <span class="spread-option-title" id="defaultSpreadTitle">기본 3카드 스프레드</span>
+              <span class="spread-option-sub" id="defaultSpreadDesc">질문의 흐름을 입체적으로 읽습니다</span>
+            </button>
+            <button type="button" class="spread-option" data-mode="one_card">
+              <span class="spread-option-title">원카드 (핵심 조언 · 1장)</span>
+              <span class="spread-option-sub">지금 가장 필요한 핵심 통찰 한 장</span>
+            </button>
+          </div>
+          <div id="slotPreviewList" class="slot-preview-list" aria-label="선택된 스프레드 자리 구성"></div>
+        </div>
+      </div>
+
+      <div class="setup-block">
+        <div class="question-label-row">
+          <label for="questionInput" class="field-label">구체적인 질문 (선택 사항)</label>
+          <span class="field-helper">예시 질문을 눌러 바로 채울 수 있습니다</span>
+        </div>
+        <textarea
+          id="questionInput"
+          class="question-input"
+          rows="2"
+          maxlength="300"
+          placeholder="예: 지금 고민 중인 이직 제안을 받아들이는 것이 좋을까요? / 그 사람의 최근 속마음이 궁금해요."
+        ></textarea>
+        <div id="sampleQuestions" class="sample-questions"></div>
+      </div>
+
+      <div class="setup-footer">
+        <button id="startReadingBtn" type="button" class="btn btn-gold btn-lg">
+          <span>✦ 78장 덱 셔플하고 카드 뽑기</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. 셔플, 덱 선택 및 3D 카드 슬롯 -->
+    <section id="tableSection" class="panel table-panel" aria-labelledby="tableHeading" hidden>
+      <div class="table-top-bar">
+        <div>
+          <span class="step-badge">STEP 02 · 카드 선택 및 공개</span>
+          <h2 id="tableHeading" class="panel-title">마음을 모으고 끌리는 카드를 선택하세요</h2>
+          <p id="activeContextSummary" class="context-summary"></p>
+        </div>
+
+        <div class="table-controls">
+          <div id="drawProgressBadge" class="progress-badge">선택 0 / 3</div>
+          <button id="reshuffleBtn" type="button" class="btn btn-ghost">
+            <span aria-hidden="true">🔀</span> 다시 셔플
+          </button>
+          <button id="autoPickBtn" type="button" class="btn btn-ghost">
+            <span aria-hidden="true">✨</span> 자동 선택
+          </button>
+          <button id="revealAllBtn" type="button" class="btn btn-gold" hidden>
+            <span aria-hidden="true">👁</span> 모두 공개하기
+          </button>
+          <button id="tableResetBtn" type="button" class="btn btn-outline">
+            <span aria-hidden="true">↻</span> 다시 뽑기
+          </button>
+        </div>
+      </div>
+
+      <!-- 스프레드 슬롯 -->
+      <div id="spreadSlots" class="spread-slots" aria-live="polite"></div>
+
+      <!-- 78장 뒷면 카드 덱 -->
+      <div id="deckArea" class="deck-area">
+        <div class="deck-header">
+          <span class="deck-title">78장 전체 덱 (Fisher-Yates 무편향 셔플)</span>
+          <span id="deckHint" class="deck-hint">원하는 카드를 클릭하면 위 스프레드 슬롯에 차례로 놓입니다.</span>
+        </div>
+        <div id="cardDeckFan" class="card-deck-fan" role="list" aria-label="뒷면 카드 덱"></div>
+      </div>
+    </section>
+
+    <!-- 3. 해석 결과 -->
+    <section id="resultSection" class="panel result-panel" aria-labelledby="resultHeading" hidden>
+      <div class="result-top-bar">
+        <div class="result-title-wrap">
+          <div class="result-badges-row">
+            <span class="step-badge">STEP 03 · 타로 리딩 결과</span>
+            <span id="readingSourceBadge" class="source-badge"></span>
+          </div>
+          <h2 id="resultHeading" class="panel-title">카드가 들려주는 오늘의 메시지</h2>
+          <p id="fallbackNotice" class="fallback-notice" hidden></p>
+        </div>
+
+        <div class="result-actions">
+          <button id="regenerateBtn" type="button" class="btn btn-ghost">
+            <span aria-hidden="true">✦</span> 해석 다시 생성
+          </button>
+          <button id="resultResetBtn" type="button" class="btn btn-gold">
+            <span aria-hidden="true">↻</span> 다시 뽑기 (리셋)
+          </button>
+        </div>
+      </div>
+
+      <div id="readingLoading" class="reading-loading" hidden>
+        <div class="spinner-celestial" aria-hidden="true"></div>
+        <p id="readingLoadingText">AI가 질문과 카드의 맥락을 엮어 심층 리딩을 작성하고 있습니다...</p>
+      </div>
+
+      <div id="readingContent" class="reading-content"></div>
+    </section>
+  </main>
+
+  <!-- AI API 설정 모달 -->
+  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <p class="brand-sub">INTERPRETATION ENGINE</p>
+          <h3 id="settingsTitle" class="modal-title">AI 심층 리딩 API 설정 (방식 B)</h3>
+        </div>
+        <button id="closeSettingsBtn" type="button" class="icon-close" aria-label="설정 닫기">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-intro">
+          API 키 또는 프록시 엔드포인트가 설정되어 있으면 <strong>AI 심층 리딩(1순위)</strong>을 호출하며,
+          미입력·호출 한도 초과(429)·네트워크 오류·타임아웃 발생 시 <strong>로컬 룰 엔진(2순위)</strong>으로 자동 전환됩니다.
+        </p>
+
+        <div class="form-group">
+          <label for="aiProviderSelect" class="field-label">API 제공 방식</label>
+          <select id="aiProviderSelect" class="form-control">
+            <option value="openai">OpenAI 호환 API (Chat Completions)</option>
+            <option value="gemini">Google Gemini API (generateContent)</option>
+            <option value="custom">커스텀 프록시 엔드포인트 (OpenAI 호환 JSON)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="aiApiKeyInput" class="field-label">API 키 (브라우저 localStorage에만 저장)</label>
+          <input
+            id="aiApiKeyInput"
+            type="password"
+            class="form-control"
+            autocomplete="off"
+            placeholder="sk-... 또는 AIza... (커스텀 프록시 키 불필요 시 비워두기 가능)"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="aiEndpointInput" class="field-label">엔드포인트 URL</label>
+          <input
+            id="aiEndpointInput"
+            type="url"
+            class="form-control"
+            placeholder="https://api.openai.com/v1/chat/completions"
+          />
+        </div>
+
+        <div class="form-row-two">
+          <div class="form-group">
+            <label for="aiModelInput" class="field-label">모델명</label>
+            <input id="aiModelInput" type="text" class="form-control" placeholder="gpt-4o-mini" />
+          </div>
+          <div class="form-group">
+            <label for="aiTimeoutInput" class="field-label">타임아웃 (ms)</label>
+            <input id="aiTimeoutInput" type="number" min="2000" max="30000" step="500" class="form-control" value="8000" />
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="clearSettingsBtn" type="button" class="btn btn-ghost">설정 비우기 (로컬 모드)</button>
+        <div class="modal-footer-right">
+          <button id="cancelSettingsBtn" type="button" class="btn btn-outline">취소</button>
+          <button id="saveSettingsBtn" type="button" class="btn btn-gold">저장하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <p>ARCANA STUDIO · 78장 라이더-웨이트 기반 타로 · AI 우선 연동 및 로컬 JSON 룰 자동 폴백 지원</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
